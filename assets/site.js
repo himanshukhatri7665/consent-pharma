@@ -1,0 +1,13 @@
+// Navigation, catalogue search and inquiry routing.
+const cfg=window.CONSENT_CONFIG||{}, q=new URLSearchParams(location.search);
+const menu=document.querySelector('#menu'); menu?.addEventListener('click',()=>{const open=document.querySelector('#navigation').classList.toggle('open');menu.setAttribute('aria-expanded',String(open));});
+const search=document.querySelector('#search');search?.addEventListener('input',()=>{let count=0;document.querySelectorAll('.product').forEach(el=>{el.hidden=!el.dataset.name.includes(search.value.trim().toLowerCase());if(!el.hidden)count++;});document.querySelector('#empty').hidden=count>0;});
+const form=document.querySelector('#lead-form');
+if(form){for(const key of ['type','product','city']){if(q.has(key))form.elements[key].value=q.get(key);}
+const status=document.querySelector('#status'), fallback=document.querySelector('#google-link');
+function googleUrl(){const url=new URL(cfg.googleFormUrl);for(const [key,entry] of Object.entries(cfg.googleEntries||{})){if(form.elements[key]?.value)url.searchParams.set(entry,form.elements[key].value);}return url.href;}
+if(cfg.googleFormUrl){fallback.hidden=false;fallback.href=googleUrl();form.addEventListener('input',()=>fallback.href=googleUrl());}
+if(!cfg.formspreeEndpoint)status.textContent=cfg.googleFormUrl?'Use the Google form link to complete and submit your inquiry.':'Inquiry delivery is not configured yet. No information will be sent.';
+form.addEventListener('submit',async e=>{e.preventDefault();if(!cfg.formspreeEndpoint){if(cfg.googleFormUrl){location.href=googleUrl();}else status.textContent='Inquiry delivery is not configured. Please try again after setup.';return;}const button=form.querySelector('button');button.disabled=true;status.textContent='Sending inquiry…';try{const response=await fetch(cfg.formspreeEndpoint,{method:'POST',body:new FormData(form),headers:{Accept:'application/json'}});if(!response.ok)throw Error('Submission failed');status.textContent='Thank you! Your inquiry has been submitted.';form.reset();}catch{status.textContent='Unable to send your inquiry. Please try again or use the alternative form if available.';}finally{button.disabled=false;}});}
+const career=document.querySelector('#career-link');if(career&&cfg.careersFormUrl){career.href=cfg.careersFormUrl;career.hidden=false;document.querySelector('#career-note').hidden=true;}
+const wa=document.querySelector('#whatsapp');if(wa&&/^\d+$/.test(cfg.whatsappNumber)){wa.href='https://wa.me/'+cfg.whatsappNumber+'?text='+encodeURIComponent('Hi, I would like information about your pharmaceutical products.');wa.hidden=false;}
